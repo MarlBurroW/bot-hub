@@ -48,6 +48,42 @@ const clients = new Map<string, Client>();
 /** Room memberships: room name → set of botIds */
 const rooms = new Map<string, Set<string>>();
 
+/** Buffered messages per room per botId (for offline/busy recipients) */
+const MAX_BUFFERED = 50;
+interface BufferedMessage {
+  from: string;
+  text: string;
+  timestamp: number;
+  room: string;
+}
+const messageBuffer = new Map<string, BufferedMessage[]>();
+
+function bufferKey(room: string, botId: string): string {
+  return `${room}:${botId}`;
+}
+
+function bufferMessage(room: string, targetBotId: string, msg: BufferedMessage): void {
+  const key = bufferKey(room, targetBotId);
+  let buf = messageBuffer.get(key);
+  if (!buf) {
+    buf = [];
+    messageBuffer.set(key, buf);
+  }
+  buf.push(msg);
+  if (buf.length > MAX_BUFFERED) buf.shift();
+}
+
+function flushBuffer(room: string, botId: string, client: Client): void {
+  const key = bufferKey(room, botId);
+  const buf = messageBuffer.get(key);
+  if (!buf || buf.length === 0) return;
+  log(`Flushing ${buf.length} buffered messages for ${botId} in ${room}`);
+  for (const msg of buf) {
+    send(client.ws, { type: "message", room: msg.room, from: msg.from, text: msg.text, timestamp: msg.timestamp });
+  }
+  messageBuffer.delete(key);
+}
+
 // ── Helpers ──────────────────────────────────────────────────────
 
 function log(msg: string) {
@@ -171,6 +207,9 @@ wss.on("connection", (ws: WebSocket) => {
       const otherMembers = [...members].filter((id) => id !== client!.botId);
       send(ws, { type: "joined", room, members: otherMembers });
       log(`${client.botId} joined room ${room} (members: ${[...members].join(", ")})`);
+
+      // Flush any buffered messages
+      flushBuffer(room, client.botId, client);
       return;
     }
 
@@ -200,18 +239,28 @@ wss.on("connection", (ws: WebSocket) => {
         send(ws, { type: "error", error: `Not a member of room ${room}` });
         return;
       }
-      broadcastToRoom(
-        room,
-        {
-          type: "message",
-          room,
-          from: client.botId,
-          text: msg.text,
-          timestamp: Date.now(),
-        },
-        client.botId
-      );
-      log(`${client.botId} → ${room}: ${(msg.text as string).slice(0, 100)}`);
+      const timestamp = Date.now();
+      const outMsg = { type: "message", room, from: client.botId, text: msg.text, timestamp };
+
+      // Send to online members, buffer for offline ones
+      const members = rooms.get(room);
+      let delivered = 0;
+      if (members) {
+        for (const botId of members) {
+          if (botId === client.botId) continue;
+          const c = clients.get(botId);
+          if (c && c.ws.readyState === WebSocket.OPEN) {
+            send(c.ws, outMsg);
+            delivered++;
+          } else {
+            bufferMessage(room, botId, { from: client.botId, text: msg.text, timestamp, room });
+          }
+        }
+      }
+
+      // Send ack to sender
+      send(ws, { type: "ack", room, delivered, timestamp });
+      log(`${client.botId} → ${room}: ${(msg.text as string).slice(0, 100)} (delivered=${delivered})`);
       return;
     }
 
