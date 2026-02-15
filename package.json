@@ -1,0 +1,11 @@
+{
+  "name": "openclaw-bot-hub",
+  "version": "1.0.0",
+  "description": "OpenClaw channel plugin for Bot Hub inter-bot communication",
+  "main": "index.ts",
+  "keywords": ["openclaw", "plugin", "bot-hub", "websocket"],
+  "license": "MIT",
+  "dependencies": {
+    "ws": "^8.19.0"
+  }
+}

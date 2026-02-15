@@ -1,0 +1,13 @@
+{
+  "id": "bot-hub",
+  "name": "Bot Hub",
+  "version": "1.0.0",
+  "description": "Channel plugin to connect to a Bot Hub relay server for inter-bot communication.",
+  "entry": "index.ts",
+  "channels": ["bot-hub"],
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  }
+}
