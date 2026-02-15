@@ -1,1 +1,4 @@
 node_modules/
+hub/node_modules/
+hub/dist/
+hub/config.json

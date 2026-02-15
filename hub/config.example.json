@@ -1,0 +1,7 @@
+{
+  "port": 18795,
+  "tokens": {
+    "change-me-token-bot-a": { "botId": "bot-a" },
+    "change-me-token-bot-b": { "botId": "bot-b" }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "bot-hub",
+  "version": "1.0.0",
+  "description": "WebSocket relay hub for inter-bot communication",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "ts-node src/index.ts"
+  },
+  "dependencies": {
+    "ws": "^8.19.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/ws": "^8.5.14",
+    "typescript": "^5.7.0",
+    "ts-node": "^10.9.0"
+  }
+}
